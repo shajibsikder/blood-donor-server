@@ -5,7 +5,7 @@ find blood donors, create blood donation requests, confirm donation, and
 support the platform with funding through SSLCommerz. Built with Express.js
 and the native MongoDB driver in a modular pattern.
 
-- **Live server URL:** `https://your-server-url.example.com` (replace after deployment)
+- **Live server URL:** `https://blood-donor-server-pearl.vercel.app`
 - **Client repository:** RoktoSetu client (Next.js + BetterAuth)
 
 > Authentication is handled by BetterAuth in the client, which owns the
