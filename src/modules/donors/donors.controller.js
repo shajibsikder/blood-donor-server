@@ -1,9 +1,6 @@
 const { collections } = require('../../config/db');
 const { asyncHandler, escapeRegex } = require('../../utils/helpers');
 
-// GET /api/donors/search?bloodGroup=A+&district=Dhaka&upazila=Savar
-// Public donor search. Only active users; any role can donate.
-// Exact match (case-insensitive) on whichever params are provided.
 const searchDonors = asyncHandler(async (req, res) => {
   const { bloodGroup, district, upazila } = req.query;
   if (!bloodGroup && !district && !upazila) {

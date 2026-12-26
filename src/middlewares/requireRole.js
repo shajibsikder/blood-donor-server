@@ -1,4 +1,3 @@
-// Use after verifyJWT: requireRole('admin') or requireRole('admin', 'volunteer').
 function requireRole(...roles) {
   return (req, res, next) => {
     if (!req.dbUser) {

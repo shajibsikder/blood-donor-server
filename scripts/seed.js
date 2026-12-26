@@ -1,11 +1,7 @@
 require('dotenv').config();
 const { connectDB, collections, closeDB } = require('../src/config/db');
 
-// Demo data for development and presentation.
-// Demo users have example.com emails and cannot log in; they only make
-// donor search and the admin user list look real. Every seeded document
-// has seed: true, and re-running this script deletes the old seed first,
-// so it is safe to run again.
+// Demo data. Safe to run again: old seed documents are removed first.
 
 function daysFromNow(days) {
   const date = new Date();
@@ -141,7 +137,6 @@ async function seed() {
 
   const { users, donationRequests, funds } = collections();
 
-  // Remove the previous seed so re-running does not create duplicates.
   await Promise.all([
     users.deleteMany({ seed: true }),
     donationRequests.deleteMany({ seed: true }),

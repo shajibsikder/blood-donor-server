@@ -21,7 +21,6 @@ const EDITABLE_FIELDS = [
   'requestMessage',
 ];
 
-// Validates the editable fields. With requireAll=true every field is required.
 function validateRequestFields(body, requireAll) {
   const data = {};
   for (const field of EDITABLE_FIELDS) {
@@ -44,7 +43,6 @@ function validateRequestFields(body, requireAll) {
   return { data };
 }
 
-// Shared paginated list response: { requests, total, page, totalPages }
 async function sendRequestList(req, res, filter, defaultLimit = 10) {
   const { page, limit, skip } = parsePagination(req, defaultLimit);
   const requestsCollection = collections().donationRequests;
@@ -65,12 +63,10 @@ async function sendRequestList(req, res, filter, defaultLimit = 10) {
   });
 }
 
-// GET /api/donation-requests/pending?page=1&limit=9  (public)
 const listPendingRequests = asyncHandler(async (req, res) => {
   await sendRequestList(req, res, { donationStatus: 'pending' }, 9);
 });
 
-// GET /api/donation-requests/my?status&page&limit  (own requests)
 const listMyRequests = asyncHandler(async (req, res) => {
   const filter = { requesterEmail: req.dbUser.email };
   if (req.query.status) {
@@ -82,7 +78,6 @@ const listMyRequests = asyncHandler(async (req, res) => {
   await sendRequestList(req, res, filter);
 });
 
-// GET /api/donation-requests/recent  (max 3 own newest, for the dashboard)
 const listRecentMyRequests = asyncHandler(async (req, res) => {
   const requests = await collections()
     .donationRequests.find({ requesterEmail: req.dbUser.email })
@@ -92,7 +87,6 @@ const listRecentMyRequests = asyncHandler(async (req, res) => {
   res.json({ requests: requests.map(serialize) });
 });
 
-// GET /api/donation-requests?status&page&limit  (admin + volunteer)
 const listAllRequests = asyncHandler(async (req, res) => {
   const filter = {};
   if (req.query.status) {
@@ -104,7 +98,6 @@ const listAllRequests = asyncHandler(async (req, res) => {
   await sendRequestList(req, res, filter);
 });
 
-// POST /api/donation-requests  (blocked users cannot create requests)
 const createRequest = asyncHandler(async (req, res) => {
   if (req.dbUser.status === 'blocked') {
     return res
@@ -120,7 +113,7 @@ const createRequest = asyncHandler(async (req, res) => {
     requesterName: req.dbUser.name,
     requesterEmail: req.dbUser.email,
     ...data,
-    donationStatus: 'pending', // always forced, whatever the client sends
+    donationStatus: 'pending', // always forced by the server
     donorName: '',
     donorEmail: '',
     createdAt: now,
@@ -131,7 +124,6 @@ const createRequest = asyncHandler(async (req, res) => {
   res.status(201).json({ request: serialize({ _id: result.insertedId, ...request }) });
 });
 
-// Finds a request by id, or sends 400/404 and returns null.
 async function findRequestOr404(req, res) {
   if (!isValidObjectId(req.params.id)) {
     res.status(400).json({ message: 'Invalid donation request id.' });
@@ -147,14 +139,12 @@ async function findRequestOr404(req, res) {
   return request;
 }
 
-// GET /api/donation-requests/:id  (any logged-in user)
 const getRequestById = asyncHandler(async (req, res) => {
   const request = await findRequestOr404(req, res);
   if (!request) return;
   res.json({ request: serialize(request) });
 });
 
-// PATCH /api/donation-requests/:id  (owner or admin; volunteers cannot edit)
 const updateRequest = asyncHandler(async (req, res) => {
   const request = await findRequestOr404(req, res);
   if (!request) return;
@@ -179,10 +169,7 @@ const updateRequest = asyncHandler(async (req, res) => {
   );
   res.json({ request: serialize(updated) });
 });
-
-// PATCH /api/donation-requests/:id/status { status }
-// Owner, admin or volunteer. done/canceled only from inprogress;
-// pending -> canceled is allowed for the owner or an admin.
+// Done/canceled only from inprogress; owner or admin may cancel pending.
 const updateRequestStatus = asyncHandler(async (req, res) => {
   const { status } = req.body || {};
   if (!REQUEST_STATUSES.includes(status)) {
@@ -221,7 +208,6 @@ const updateRequestStatus = asyncHandler(async (req, res) => {
   res.json({ request: serialize(updated) });
 });
 
-// DELETE /api/donation-requests/:id  (owner or admin; volunteers cannot delete)
 const deleteRequest = asyncHandler(async (req, res) => {
   const request = await findRequestOr404(req, res);
   if (!request) return;
@@ -237,8 +223,6 @@ const deleteRequest = asyncHandler(async (req, res) => {
   res.json({ ok: true, message: 'Donation request deleted.' });
 });
 
-// POST /api/donation-requests/:id/donate
-// Any active logged-in user can confirm donation on a pending request.
 const donateToRequest = asyncHandler(async (req, res) => {
   if (req.dbUser.status === 'blocked') {
     return res
@@ -249,8 +233,7 @@ const donateToRequest = asyncHandler(async (req, res) => {
     return res.status(400).json({ message: 'Invalid donation request id.' });
   }
 
-  // Atomic update: only succeeds while the request is still pending,
-  // so two donors cannot confirm the same request at the same time.
+  // Atomic: only one donor can confirm a pending request.
   const updated = await collections().donationRequests.findOneAndUpdate(
     { _id: new ObjectId(req.params.id), donationStatus: 'pending' },
     {

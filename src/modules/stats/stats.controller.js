@@ -1,7 +1,5 @@
 const { collections } = require('../../config/db');
 const { asyncHandler, serialize } = require('../../utils/helpers');
-
-// GET /api/stats  (admin + volunteer)
 const getStats = asyncHandler(async (req, res) => {
   const { users, donationRequests, funds } = collections();
   const [totalUsers, totalRequests, fundingTotals, recentRequests] =
@@ -25,9 +23,7 @@ const getStats = asyncHandler(async (req, res) => {
   });
 });
 
-// Builds the bucket labels (oldest first) for a chart range, in UTC so the
-// labels match MongoDB's $dateToString grouping below.
-// daily = last 7 days, weekly = last 8 weeks (Monday start), monthly = last 6 months.
+// Chart labels in UTC, matching the MongoDB grouping below.
 function buildBuckets(range) {
   const now = new Date();
   const buckets = [];
@@ -52,7 +48,6 @@ function buildBuckets(range) {
     return { buckets, end, format: '%Y-%m' };
   }
 
-  // daily
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   for (let i = 6; i >= 0; i--) {
     const start = new Date(today - i * 86400000);
@@ -61,8 +56,6 @@ function buildBuckets(range) {
   return { buckets, end: new Date(today + 86400000), format: '%Y-%m-%d' };
 }
 
-// GET /api/stats/chart?range=daily|weekly|monthly  (admin + volunteer)
-// Donation requests grouped by createdAt; empty buckets are filled with 0.
 const getChart = asyncHandler(async (req, res) => {
   const range = req.query.range || 'daily';
   if (!['daily', 'weekly', 'monthly'].includes(range)) {
@@ -74,7 +67,7 @@ const getChart = asyncHandler(async (req, res) => {
   const { buckets, end, format } = buildBuckets(range);
   const start = buckets[0].start;
 
-  // For weekly, first truncate each date to its Monday, then format it.
+  // Weekly buckets start on Monday.
   const groupDate =
     range === 'weekly'
       ? {
@@ -84,7 +77,6 @@ const getChart = asyncHandler(async (req, res) => {
 
   const rows = await collections()
     .donationRequests.aggregate([
-      // createdAt is a Date in our data; $convert also accepts string dates.
       {
         $project: {
           createdDate: {

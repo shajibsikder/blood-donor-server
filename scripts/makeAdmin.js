@@ -1,8 +1,7 @@
 require('dotenv').config();
 const { connectDB, collections, closeDB } = require('../src/config/db');
 
-// Usage: npm run make-admin -- user@example.com
-// The user must register in the app first, then run this to make them admin.
+// Usage: npm run make-admin -- user@example.com (register in the app first)
 async function makeAdmin() {
   const email = process.argv[2];
   if (!email) {

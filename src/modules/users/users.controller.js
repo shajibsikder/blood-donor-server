@@ -9,15 +9,12 @@ const {
   serializeUser,
   isValidObjectId,
 } = require('../../utils/helpers');
-
-// GET /api/users/me
 const getMe = asyncHandler(async (req, res) => {
   const user = await collections().users.findOne({ _id: req.dbUser._id });
   if (!user) return res.status(404).json({ message: 'User not found.' });
   res.json({ user: serializeUser(user) });
 });
 
-// PATCH /api/users/me  (email, role and status cannot be changed here)
 const updateMe = asyncHandler(async (req, res) => {
   const { name, bloodGroup, district, upazila, image } = req.body || {};
   const updates = {};
@@ -51,7 +48,6 @@ const updateMe = asyncHandler(async (req, res) => {
   res.json({ user: serializeUser(user) });
 });
 
-// GET /api/users?status=active|blocked&page&limit  (admin only)
 const listUsers = asyncHandler(async (req, res) => {
   const { status } = req.query;
   const filter = {};
@@ -82,7 +78,6 @@ const listUsers = asyncHandler(async (req, res) => {
   });
 });
 
-// PATCH /api/users/:id/status { status }  (admin only, cannot block self)
 const updateUserStatus = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { status } = req.body || {};
@@ -105,7 +100,6 @@ const updateUserStatus = asyncHandler(async (req, res) => {
   res.json({ user: serializeUser(user) });
 });
 
-// PATCH /api/users/:id/role { role }  (admin only, cannot change own role)
 const updateUserRole = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { role } = req.body || {};

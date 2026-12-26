@@ -1,7 +1,5 @@
 const { collections } = require('../../config/db');
 const { asyncHandler } = require('../../utils/helpers');
-
-// POST /api/contact { name, email, message }  (public)
 const createContactMessage = asyncHandler(async (req, res) => {
   const { name, email, message } = req.body || {};
   if (!name || !String(name).trim()) {

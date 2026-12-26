@@ -11,9 +11,7 @@ const contactRoutes = require('./modules/contact/contact.routes');
 
 const app = express();
 
-// Allow the client site (CLIENT_URL, comma-separated if several) and
-// local development. Other origins simply get no CORS headers, which
-// still lets SSLCommerz form-post callbacks reach the payment routes.
+// Other origins get no CORS headers, so SSLCommerz callbacks still work.
 const allowedOrigins = [
   'http://localhost:3000',
   'http://127.0.0.1:3000',
@@ -47,7 +45,6 @@ app.get('/api/health', (req, res) => {
   res.json({ ok: true, message: 'RoktoSetu server is healthy.' });
 });
 
-// Every other /api route needs the database; return 503 JSON if it is down.
 app.use('/api', requireDb);
 
 app.use('/api/users', usersRoutes);
@@ -58,12 +55,10 @@ app.use('/api/stats', statsRoutes);
 app.use('/api/payment', paymentRoutes);
 app.use('/api/contact', contactRoutes);
 
-// 404 for unknown routes
 app.use((req, res) => {
   res.status(404).json({ message: `Route not found: ${req.method} ${req.originalUrl}` });
 });
 
-// Central error handler: every error is JSON { message }.
 // eslint-disable-next-line no-unused-vars
 app.use((error, req, res, next) => {
   console.error(error);

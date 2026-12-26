@@ -2,7 +2,6 @@ const crypto = require('crypto');
 const { collections } = require('../../config/db');
 const { asyncHandler } = require('../../utils/helpers');
 
-// SSLCommerz sandbox by default; set SSLCOMMERZ_IS_LIVE=true for live payments.
 function sslcommerzBaseUrl() {
   return process.env.SSLCOMMERZ_IS_LIVE === 'true'
     ? 'https://securepay.sslcommerz.com'
@@ -10,7 +9,7 @@ function sslcommerzBaseUrl() {
 }
 
 function clientUrl() {
-  // CLIENT_URL may list several origins for CORS; redirects use the first.
+  // Redirects use the first CLIENT_URL when several are listed.
   const first = (process.env.CLIENT_URL || 'http://localhost:3000').split(',')[0];
   return first.trim().replace(/\/+$/, '');
 }
@@ -25,8 +24,6 @@ function isConfigured() {
   );
 }
 
-// POST /api/payment/init { amount }  (logged-in)
-// Creates a pending fund, asks SSLCommerz for a payment page, returns its URL.
 const initPayment = asyncHandler(async (req, res) => {
   const amount = Number(req.body && req.body.amount);
   if (!Number.isFinite(amount) || amount < 1) {
@@ -42,7 +39,6 @@ const initPayment = asyncHandler(async (req, res) => {
   }
 
   const roundedAmount = Math.round(amount * 100) / 100;
-  // Unique transaction id (SSLCommerz allows max 30 characters).
   const tranId = `RS${Date.now()}${crypto.randomBytes(4).toString('hex')}`;
 
   await collections().funds.insertOne({
@@ -103,7 +99,7 @@ const initPayment = asyncHandler(async (req, res) => {
   res.json({ url: data.GatewayPageURL });
 });
 
-// Marks a fund failed/canceled, but never overwrites a paid fund.
+// Never overwrite a paid fund.
 async function markFund(tranId, status) {
   if (!tranId) return;
   await collections().funds.updateOne(
@@ -112,10 +108,8 @@ async function markFund(tranId, status) {
   );
 }
 
-// Validates a payment with SSLCommerz using the val_id from the callback.
-// Returns true only when the gateway confirms the payment and the amount
-// matches our pending fund. Marking paid is idempotent (safe to call twice,
-// e.g. once from the success callback and once from IPN).
+// Mark paid only after SSLCommerz confirms it and the amount matches.
+// Safe to call twice, from the success callback and from IPN.
 async function validateAndMarkPaid(body) {
   const tranId = body && body.tran_id;
   const valId = body && body.val_id;
@@ -123,7 +117,7 @@ async function validateAndMarkPaid(body) {
 
   const fund = await collections().funds.findOne({ tranId });
   if (!fund) return false;
-  if (fund.status === 'paid') return true; // already processed
+  if (fund.status === 'paid') return true;
 
   const params = new URLSearchParams({
     val_id: valId,
@@ -159,7 +153,6 @@ async function validateAndMarkPaid(body) {
   return true;
 }
 
-// POST /api/payment/success  (form POST from SSLCommerz, then redirect)
 const paymentSuccess = asyncHandler(async (req, res) => {
   const ok = await validateAndMarkPaid(req.body);
   res.redirect(
@@ -167,19 +160,16 @@ const paymentSuccess = asyncHandler(async (req, res) => {
   );
 });
 
-// POST /api/payment/fail
 const paymentFail = asyncHandler(async (req, res) => {
   await markFund(req.body && req.body.tran_id, 'failed');
   res.redirect(`${clientUrl()}/funding/fail`);
 });
 
-// POST /api/payment/cancel
 const paymentCancel = asyncHandler(async (req, res) => {
   await markFund(req.body && req.body.tran_id, 'canceled');
   res.redirect(`${clientUrl()}/funding/cancel`);
 });
 
-// POST /api/payment/ipn  (server-to-server notification from SSLCommerz)
 const paymentIpn = asyncHandler(async (req, res) => {
   const ok = await validateAndMarkPaid(req.body);
   if (!ok) {

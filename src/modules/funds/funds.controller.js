@@ -1,7 +1,5 @@
 const { collections } = require('../../config/db');
 const { asyncHandler, serialize } = require('../../utils/helpers');
-
-// GET /api/funds  (logged-in) — paid funds only, newest first, plus total.
 const listFunds = asyncHandler(async (req, res) => {
   const fundsCollection = collections().funds;
   const [funds, totals] = await Promise.all([

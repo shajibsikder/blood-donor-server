@@ -1,9 +1,7 @@
 const jwt = require('jsonwebtoken');
 const { collections } = require('../config/db');
 
-// The Next.js client signs a JWT with { email } using the shared JWT_SECRET.
-// This middleware verifies it and loads the full user from the `user`
-// collection, so role/status always come from the database, not the token.
+// Role and status come from the database, not from the token.
 async function verifyJWT(req, res, next) {
   try {
     const authHeader = req.headers.authorization || '';

@@ -1,6 +1,5 @@
 const { MongoClient } = require('mongodb');
 
-// One shared MongoDB connection for the whole server (singleton).
 let client = null;
 let db = null;
 let connectingPromise = null;
@@ -28,7 +27,6 @@ async function connectDB() {
   try {
     return await connectingPromise;
   } catch (error) {
-    // Do not crash the server if the database is unreachable.
     console.error('❌ MongoDB connection failed:', error.message);
     client = null;
     db = null;
@@ -51,8 +49,7 @@ function isConnected() {
   return Boolean(db);
 }
 
-// Shortcut for the collections used in this project.
-// Note: BetterAuth (in the Next.js client) owns the `user` collection.
+// BetterAuth in the client owns the user collection.
 function collections() {
   const database = getDB();
   return {
