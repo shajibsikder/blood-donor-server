@@ -1,67 +1,198 @@
+
 # RoktoSetu Server
 
-Backend API for **RoktoSetu**, a blood donation application where people can
-find blood donors, create blood donation requests, confirm donation, and
-support the platform with funding through SSLCommerz. Built with Express.js
-and the native MongoDB driver in a modular pattern.
+Backend API for **RoktoSetu**, a blood donation platform that helps people find blood donors, manage donation requests, confirm donations, and support the platform through SSLCommerz funding.
 
-- **Live server URL:** `https://blood-donor-server-pearl.vercel.app`
-- **Client repository:** RoktoSetu client (Next.js + BetterAuth)
+Built with Express.js and the native MongoDB driver using a modular architecture.
 
-> Authentication is handled by BetterAuth in the client, which owns the
-> `user` collection in MongoDB. This server verifies a JWT signed by the
-> client with the shared `JWT_SECRET` and reads role/status from the
-> database on every request.
+- **Live Server:** https://blood-donor-server-pearl.vercel.app
+- **Client Repository:** https://github.com/shajibsikder/blood-donor-client
+
+> Authentication is handled by BetterAuth in the client, which owns the `user` collection in MongoDB. This server verifies JWTs signed by the client using the shared `JWT_SECRET` and reads user roles and status from the database on each authenticated request.
 
 ## Key Features
 
-- Public pending blood donation requests with pagination
-- Donor search by blood group, district and upazila
-- Create, edit, delete and manage donation requests with status flow
-  (`pending` → `inprogress` → `done` / `canceled`)
-- Role-based access: donor, volunteer and admin
-  (volunteers can view all requests and update status only)
-- Admin user management: block/unblock users and change roles
-- Funding with SSLCommerz sandbox payment, IPN validation and fund history
-- Admin/volunteer dashboard statistics with daily/weekly/monthly chart data
-- Contact messages stored in the database
-- Clear JSON errors (`{ message }`) and graceful 503 responses if the
-  database is temporarily unreachable
+- Public pending donation requests with pagination
+- Donor search by blood group, district, and upazila
+- Create, edit, delete, and manage donation requests
+- Donation request status flow: `pending` → `inprogress` → `done` or `canceled`
+- Role-based access for donors, volunteers, and admins
+- Volunteer access to view all requests and update their status only
+- Admin user management, including blocking, unblocking, and role changes
+- SSLCommerz sandbox funding with IPN and payment validation
+- Fund history and total funding information
+- Admin and volunteer dashboard statistics
+- Daily, weekly, and monthly donation request chart data
+- Contact message storage
+- Consistent JSON error responses and graceful `503` responses when the database is unavailable
+
+## Tech Stack
+
+- **Node.js** — JavaScript runtime
+- **Express.js** — REST API framework
+- **MongoDB** — Database
+- **JWT** — Token verification
+- **SSLCommerz** — Payment integration
 
 ## Packages Used
 
-- `express` — web framework
-- `mongodb` — native MongoDB driver
-- `jsonwebtoken` — JWT verification
-- `cors` — cross-origin requests from the client
-- `dotenv` — environment variables
+| Package | Purpose |
+| --- | --- |
+| `express` | Web framework and API routing |
+| `mongodb` | Native MongoDB driver |
+| `jsonwebtoken` | JWT verification |
+| `cors` | Cross-origin request handling |
+| `dotenv` | Environment variable management |
 
-## Setup
+## Getting Started
+
+### Requirements
+
+- Node.js 18 or later
+- MongoDB database
+- npm
+
+### Installation
 
 ```bash
+git clone https://github.com/shajibsikder/blood-donor-server.git
+cd blood-donor-server
 npm install
-cp .env.example .env   # then fill in your values
-npm run dev            # development, auto-restarts on change
-# or
-npm start              # production
 ```
-
-The server runs on port **5000** by default (`http://localhost:5000`).
-Check it with `GET /api/health`.
 
 ### Environment Variables
 
+Create a `.env` file in the project root:
+
+```bash
+cp .env.example .env
+```
+
+Configure the following variables:
+
 | Variable | Description |
 | --- | --- |
-| `PORT` | Server port (default `5000`) |
-| `MONGODB_URI` | MongoDB connection string (same database as the client) |
-| `MONGODB_DB_NAME` | Database name (default `roktosetu`) |
-| `JWT_SECRET` | Shared secret used to verify client JWTs (must match the client) |
-| `CLIENT_URL` | Client site URL, used for CORS and payment redirects |
-| `SERVER_URL` | This server's public URL, used for payment callbacks |
-| `SSLCOMMERZ_STORE_ID` | SSLCommerz store id |
+| `PORT` | Server port. Defaults to `5000`. |
+| `MONGODB_URI` | MongoDB connection string |
+| `MONGODB_DB_NAME` | MongoDB database name. Defaults to `roktosetu`. |
+| `JWT_SECRET` | Shared secret used to verify client JWTs |
+| `CLIENT_URL` | Client application URL, used for CORS and payment redirects |
+| `SERVER_URL` | Public server URL, used for payment callbacks |
+| `SSLCOMMERZ_STORE_ID` | SSLCommerz store ID |
 | `SSLCOMMERZ_STORE_PASSWORD` | SSLCommerz store password |
-| `SSLCOMMERZ_IS_LIVE` | `false` for sandbox, `true` for live payments |
+| `SSLCOMMERZ_IS_LIVE` | Set to `false` for sandbox or `true` for live payments |
+
+The `.env.example` file contains the variable names and default values:
+
+```env
+PORT=5000
+MONGODB_URI=
+MONGODB_DB_NAME=roktosetu
+JWT_SECRET=
+CLIENT_URL=http://localhost:3000
+SERVER_URL=http://localhost:5000
+SSLCOMMERZ_STORE_ID=
+SSLCOMMERZ_STORE_PASSWORD=
+SSLCOMMERZ_IS_LIVE=false
+```
+
+### Run the Server
+
+```bash
+npm run dev
+```
+
+The development server uses Node.js watch mode and runs at:
+
+```text
+http://localhost:5000
+```
+
+For production:
+
+```bash
+npm start
+```
+
+Check the server health:
+
+```http
+GET /api/health
+```
+
+## API Reference
+
+Authenticated endpoints require a JWT in the request header:
+
+```http
+Authorization: Bearer <token>
+```
+
+### General
+
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| GET | `/` | Public | Server status |
+| GET | `/api/health` | Public | API health check |
+
+### Donors
+
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| GET | `/api/donors/search?bloodGroup=A+&district=Dhaka&upazila=Savar` | Public | Search active donors by blood group and location |
+
+### Donation Requests
+
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| GET | `/api/donation-requests/pending?page=1&limit=9` | Public | Get paginated pending requests |
+| GET | `/api/donation-requests/my?status&page&limit` | Authenticated | Get the current user's requests |
+| GET | `/api/donation-requests/recent` | Authenticated | Get the current user's three newest requests |
+| POST | `/api/donation-requests` | Authenticated | Create a donation request |
+| GET | `/api/donation-requests` | Admin, Volunteer | Get all donation requests |
+| GET | `/api/donation-requests/:id` | Authenticated | Get donation request details |
+| PATCH | `/api/donation-requests/:id` | Authenticated | Update a donation request |
+| PATCH | `/api/donation-requests/:id/status` | Authenticated | Update donation request status |
+| DELETE | `/api/donation-requests/:id` | Authenticated | Delete a donation request |
+| POST | `/api/donation-requests/:id/donate` | Authenticated | Confirm a donation on a pending request |
+
+### Users
+
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| GET | `/api/users/me` | Authenticated | Get the current user's profile |
+| PATCH | `/api/users/me` | Authenticated | Update the current user's profile |
+| GET | `/api/users?status&page&limit` | Admin | Get paginated users |
+| PATCH | `/api/users/:id/status` | Admin | Block or unblock a user |
+| PATCH | `/api/users/:id/role` | Admin | Change a user's role |
+
+### Funding and Payments
+
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| GET | `/api/funds` | Authenticated | Get paid funds and total amount |
+| POST | `/api/payment/init` | Authenticated | Initialize a funding payment |
+| POST | `/api/payment/success` | SSLCommerz Callback | Handle successful payment callback |
+| POST | `/api/payment/fail` | SSLCommerz Callback | Handle failed payment callback |
+| POST | `/api/payment/cancel` | SSLCommerz Callback | Handle canceled payment callback |
+| POST | `/api/payment/ipn` | SSLCommerz Callback | Handle Instant Payment Notification |
+
+### Dashboard Statistics
+
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| GET | `/api/stats` | Admin, Volunteer | Get dashboard statistics and recent requests |
+| GET | `/api/stats/chart?range=daily` | Admin, Volunteer | Get chart data by daily, weekly, or monthly range |
+
+Supported chart ranges: `daily`, `weekly`, and `monthly`.
+
+### Contact
+
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| POST | `/api/contact` | Public | Submit a contact message using `{ name, email, message }` |
+
+## Additional Commands
 
 ### Seed Demo Data
 
@@ -69,79 +200,55 @@ Check it with `GET /api/health`.
 npm run seed
 ```
 
-Inserts demo donor users (example.com emails, for search/admin lists only —
-they cannot log in), donation requests in every status, and paid funds.
-Safe to run again: previous seed data is removed first.
+Inserts demo donor users, donation requests across different statuses, and paid fund records. Demo users use `example.com` email addresses and are intended for search and admin-list testing; they cannot log in.
+
+The seed script removes previous seed data before inserting new records, so it can be run again.
 
 ### Make a User Admin
 
-Register the user in the app first, then run:
+Register the user through the client application first, then run:
 
 ```bash
 npm run make-admin -- user@example.com
 ```
 
-You can also make an admin by editing the database directly: open the
-`user` collection in MongoDB Atlas / Compass, find the user document, and
-set `role` to `"admin"` and `status` to `"active"`.
+Alternatively, update the user's document in the MongoDB `user` collection and set:
 
-## API List
-
-### Public
-
-| Method | Route | Description |
-| --- | --- | --- |
-| GET | `/api/health` | Server health check |
-| GET | `/api/donation-requests/pending?page=1&limit=9` | Pending requests, newest first |
-| GET | `/api/donors/search?bloodGroup=A+&district=Dhaka&upazila=Savar` | Search active donors |
-| POST | `/api/contact` | Send a contact message `{ name, email, message }` |
-| POST | `/api/payment/success` / `fail` / `cancel` / `ipn` | SSLCommerz callbacks |
-
-### Logged-in (Bearer JWT)
-
-| Method | Route | Description |
-| --- | --- | --- |
-| GET | `/api/users/me` | Own profile |
-| PATCH | `/api/users/me` | Update own profile |
-| GET | `/api/donation-requests/my?status&page&limit` | Own requests |
-| GET | `/api/donation-requests/recent` | Own 3 newest requests |
-| POST | `/api/donation-requests` | Create a donation request |
-| GET | `/api/donation-requests/:id` | Request details |
-| PATCH | `/api/donation-requests/:id` | Edit request (owner/admin) |
-| PATCH | `/api/donation-requests/:id/status` | Update status (owner/admin/volunteer) |
-| DELETE | `/api/donation-requests/:id` | Delete request (owner/admin) |
-| POST | `/api/donation-requests/:id/donate` | Confirm donation on a pending request |
-| GET | `/api/funds` | Paid funds and total amount |
-| POST | `/api/payment/init` | Start a funding payment `{ amount }`, returns `{ url }` |
-
-### Admin / Volunteer
-
-| Method | Route | Description |
-| --- | --- | --- |
-| GET | `/api/users?status&page&limit` | All users (admin) |
-| PATCH | `/api/users/:id/status` | Block/unblock a user (admin) |
-| PATCH | `/api/users/:id/role` | Change a user's role (admin) |
-| GET | `/api/donation-requests?status&page&limit` | All requests (admin + volunteer) |
-| GET | `/api/stats` | Totals and recent requests (admin + volunteer) |
-| GET | `/api/stats/chart?range=daily\|weekly\|monthly` | Requests chart data (admin + volunteer) |
+```json
+{
+  "role": "admin",
+  "status": "active"
+}
+```
 
 ## SSLCommerz Sandbox
 
-Funding payments use the SSLCommerz sandbox by default. Get a free sandbox
-store id and password from
-[developer.sslcommerz.com](https://developer.sslcommerz.com) and put them in
-`.env` as `SSLCOMMERZ_STORE_ID` and `SSLCOMMERZ_STORE_PASSWORD`. Keep
-`SSLCOMMERZ_IS_LIVE=false` for sandbox testing. Payments are validated with
-the SSLCommerz validation API on the success callback and IPN before a fund
-is marked `paid`.
+Funding payments use the SSLCommerz sandbox by default.
+
+1. Get sandbox credentials from [SSLCommerz Developer Portal](https://developer.sslcommerz.com).
+2. Add the store ID and password to `.env`.
+3. Keep `SSLCOMMERZ_IS_LIVE=false` for sandbox testing.
+4. Set the correct `CLIENT_URL` and `SERVER_URL` values.
+
+Payments are validated through the SSLCommerz validation API on the success callback and IPN before a fund is marked as `paid`.
+
+Do not use sandbox credentials for live transactions.
 
 ## Deployment
 
-Deploy on **Vercel** (a `vercel.json` is included) or **Render**:
+The project includes a `vercel.json` configuration for Vercel deployment. It can also be deployed to Render.
 
-1. Push this folder to GitHub and import it in Vercel/Render.
-2. Set all environment variables from the table above.
-3. Set `CLIENT_URL` to the live client URL and `SERVER_URL` to the live
-   server URL (payment callbacks depend on these).
-4. In MongoDB Atlas, allow network access from the deployment platform.
-5. Update the live server URL at the top of this README.
+1. Push the server code to GitHub.
+2. Import the repository into Vercel or Render.
+3. Configure all required environment variables from the table above.
+4. Set `CLIENT_URL` to the deployed client URL.
+5. Set `SERVER_URL` to the deployed server URL.
+6. Allow the deployment platform to access your MongoDB Atlas database through its network access settings.
+7. Deploy the application.
+8. Verify the deployment using `/api/health`.
+
+Make sure the client uses the deployed server URL for API requests and that the shared `JWT_SECRET` matches between the client and server.
+
+## Related Repository
+
+[RoktoSetu Client](https://github.com/shajibsikder/blood-donor-client) — Next.js frontend with BetterAuth integration.
